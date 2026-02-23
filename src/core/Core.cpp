@@ -1,0 +1,146 @@
+/*
+** EPITECH PROJECT, 2026
+** Arcade
+** File description:
+** Core orchestrator implementation
+*/
+
+#include <filesystem>
+#include <chrono>
+#include "arcade/core/Core.hpp"
+#include "arcade/ArcadeException.hpp"
+
+namespace arcade
+{
+    namespace { constexpr const char *LIB_DIR = "./lib"; }
+
+    Core::Core(const std::string &initialLib)
+        : _graphical(nullptr), _game(nullptr),
+          _running(false), _inMenu(true)
+    {
+        loadLibs();
+
+        if (_graphicalLibs.empty())
+            throw CoreException("No graphical library found in ./lib");
+
+        std::string startLib = _graphicalLibs[0];
+        for (const auto &lib : _graphicalLibs)
+            if (lib == initialLib) { startLib = lib; break; }
+
+        switchGraphical(startLib);
+    }
+
+    Core::~Core()
+    {
+        if (_game) delete _game;
+        if (_graphical) {
+            _graphical->close();
+            delete _graphical;
+        }
+    }
+
+    void Core::loadLibs()
+    {
+        if (!std::filesystem::exists(LIB_DIR))
+            return;
+
+        for (const auto &entry : std::filesystem::directory_iterator(LIB_DIR)) {
+            const std::string path = entry.path().string();
+
+            if (entry.path().extension() != ".so" &&
+                entry.path().extension() != ".dylib")
+                continue;
+
+            if (path.find("arcade_menu") != std::string::npos) {
+                _menuLib = path;
+                continue;
+            }
+
+            try {
+                DLLoader loader(path);
+                std::string type = loader.getType();
+                if (type == "graphical")
+                    _graphicalLibs.push_back(path);
+                else if (type == "game")
+                    _gameLibs.push_back(path);
+            } catch (const ArcadeException &) {
+                continue;
+            }
+        }
+    }
+
+    void Core::run()
+    {
+        if (!_graphical)
+            throw CoreException("No graphical backend loaded");
+
+        _running = true;
+        auto prev = std::chrono::steady_clock::now();
+
+        while (_running) {
+            auto now = std::chrono::steady_clock::now();
+            float dt = std::chrono::duration<float>(now - prev).count();
+            prev = now;
+
+            auto events = _graphical->pollEvents();
+            handleCoreEvents(events);
+            if (_game)
+                for (const auto &e : events)
+                    _game->handleEvent(e);
+
+            if (_game) {
+                _game->update(dt);
+                GameState state = _game->getState();
+                _graphical->clear();
+                _graphical->render(state);
+                _graphical->display();
+            }
+        }
+    }
+
+    void Core::goToMenu()
+    {
+        if (_game) { delete _game; _game = nullptr; }
+        _gameLoader.reset();
+        if (_menuLib.empty())
+            return;
+        _gameLoader = std::make_unique<DLLoader>(_menuLib);
+        _game = _gameLoader->getGameInstance();
+        _game->init();
+        _inMenu = true;
+    }
+
+    void Core::switchGraphical(const std::string &path)
+    {
+        if (_graphical) {
+            _graphical->close();
+            delete _graphical;
+            _graphical = nullptr;
+        }
+        _graphicalLoader.reset();
+        _graphicalLoader = std::make_unique<DLLoader>(path);
+        _graphical = _graphicalLoader->getGraphicalInstance();
+        _graphical->init();
+        _currentGraphicalPath = path;
+    }
+
+    void Core::switchGame(const std::string &path)
+    {
+        if (_game) { delete _game; _game = nullptr; }
+        _gameLoader.reset();
+        _gameLoader = std::make_unique<DLLoader>(path);
+        _game = _gameLoader->getGameInstance();
+        _game->init();
+        _inMenu = false;
+    }
+
+    void Core::handleCoreEvents(const std::vector<Event> &events)
+    {
+        for (const auto &e : events) {
+            if (e.key == Key::Quit || e.key == Key::Escape) {
+                _running = false;
+                return;
+            }
+        }
+    }
+}
