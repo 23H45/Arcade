@@ -21,3 +21,18 @@ add_executable(arcade
 )
 target_include_directories(arcade PRIVATE include/)
 target_link_libraries(arcade dl)
+
+# ─── GRAPHICAL LIBRARIES ────────────────────────────────
+find_package(Curses REQUIRED)
+add_library(arcade_ncurses SHARED
+    src/graphicals/ncurses/NcursesDisplay.cpp
+    src/common/PluginEntry.cpp
+)
+target_include_directories(arcade_ncurses PRIVATE include/ ${CURSES_INCLUDE_DIR})
+target_link_libraries(arcade_ncurses ${CURSES_LIBRARIES})
+target_compile_definitions(arcade_ncurses PRIVATE
+    ARCADE_ENTRY_KIND_GRAPHICAL
+    ARCADE_ENTRY_CLASS=arcade::NcursesDisplay
+    ARCADE_ENTRY_CLASS_HEADER=\"arcade/graphicals/NcursesDisplay.hpp\"
+)
+set_target_properties(arcade_ncurses PROPERTIES PREFIX "")
