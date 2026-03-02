@@ -36,3 +36,16 @@ target_compile_definitions(arcade_ncurses PRIVATE
     ARCADE_ENTRY_CLASS_HEADER=\"arcade/graphicals/NcursesDisplay.hpp\"
 )
 set_target_properties(arcade_ncurses PROPERTIES PREFIX "")
+
+# ─── GAME LIBRARIES ─────────────────────────────────────
+add_library(arcade_menu SHARED
+    src/games/menu/Menu.cpp
+    src/common/PluginEntry.cpp
+)
+target_include_directories(arcade_menu PRIVATE include/)
+target_compile_definitions(arcade_menu PRIVATE
+    ARCADE_ENTRY_KIND_GAME
+    ARCADE_ENTRY_CLASS=arcade::Menu
+    ARCADE_ENTRY_CLASS_HEADER=\"arcade/games/Menu.hpp\"
+)
+set_target_properties(arcade_menu PROPERTIES PREFIX "")
