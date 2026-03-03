@@ -78,9 +78,40 @@ namespace arcade
         buildDrawables();
     }
 
-    void Menu::handleEvent(const Event &/*event*/)
+    void Menu::handleEvent(const Event &event)
     {
-        // Navigation will be implemented in next iteration.
+        _state.requestedGame.clear();
+        _state.requestedGraphical.clear();
+
+        const int n = (int)_graphicalLibs.size();
+        if (event.key == Key::Up) {
+            if (_focusedPanel == 0 && !_gameLibs.empty())
+                _selectedGame = (_selectedGame - 1 + (int)_gameLibs.size()) % (int)_gameLibs.size();
+            else if (_focusedPanel == 1 && n > 0)
+                _selectedGraphical = (_selectedGraphical - 1 + n) % n;
+            else if (_focusedPanel == 2 && n > 0)
+                _selectedSwitch = (_selectedSwitch - 1 + n) % n;
+        } else if (event.key == Key::Down) {
+            if (_focusedPanel == 0 && !_gameLibs.empty())
+                _selectedGame = (_selectedGame + 1) % (int)_gameLibs.size();
+            else if (_focusedPanel == 1 && n > 0)
+                _selectedGraphical = (_selectedGraphical + 1) % n;
+            else if (_focusedPanel == 2 && n > 0)
+                _selectedSwitch = (_selectedSwitch + 1) % n;
+        } else if (event.key == Key::Left || event.key == Key::Right) {
+            _focusedPanel = (_focusedPanel + 1) % 3;
+        } else if (event.key == Key::Enter) {
+            if (_focusedPanel == 2) {
+                if (n > 0)
+                    _state.requestedGraphical = _graphicalLibs[_selectedSwitch];
+            } else {
+                if (!_gameLibs.empty())
+                    _state.requestedGame = _gameLibs[_selectedGame];
+                if (n > 0)
+                    _state.requestedGraphical = _graphicalLibs[_selectedGraphical];
+            }
+        }
+        buildDrawables();
     }
 
     void Menu::update(float /*deltaTime*/)
