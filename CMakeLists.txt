@@ -49,3 +49,15 @@ target_compile_definitions(arcade_menu PRIVATE
     ARCADE_ENTRY_CLASS_HEADER=\"arcade/games/Menu.hpp\"
 )
 set_target_properties(arcade_menu PROPERTIES PREFIX "")
+
+add_library(arcade_snake SHARED
+    src/games/snake/Snake.cpp
+    src/common/PluginEntry.cpp
+)
+target_include_directories(arcade_snake PRIVATE include/)
+target_compile_definitions(arcade_snake PRIVATE
+    ARCADE_ENTRY_KIND_GAME
+    ARCADE_ENTRY_CLASS=arcade::Snake
+    ARCADE_ENTRY_CLASS_HEADER=\"arcade/games/Snake.hpp\"
+)
+set_target_properties(arcade_snake PROPERTIES PREFIX "")
