@@ -34,6 +34,7 @@ namespace arcade
         _nextDir = Direction::Right;
         _speed = 0.15f;
         _timer = 0.0f;
+        _gameOverOption = 0;
 
         int cx = MAP_W / 2;
         int cy = MAP_H / 2;
@@ -44,6 +45,7 @@ namespace arcade
         _state.isGameOver = false;
         _state.hasWon = false;
         _state.goToMenu = false;
+        _state.gameOverOption = 0;
 
         placeFood();
         buildState();
@@ -51,6 +53,20 @@ namespace arcade
 
     void Snake::handleEvent(const Event &event)
     {
+        if (_state.isGameOver) {
+            if (event.key == Key::Up || event.key == Key::Down) {
+                _gameOverOption = 1 - _gameOverOption;
+                _state.gameOverOption = _gameOverOption;
+                buildState();
+            } else if (event.key == Key::Enter) {
+                if (_gameOverOption == 0)
+                    init();
+                else
+                    _state.goToMenu = true;
+            }
+            return;
+        }
+
         switch (event.key) {
             case Key::Up:
                 if (_dir != Direction::Down) _nextDir = Direction::Up; break;
