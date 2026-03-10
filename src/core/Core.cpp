@@ -28,6 +28,7 @@ namespace arcade
             if (lib == initialLib) { startLib = lib; break; }
 
         switchGraphical(startLib);
+        goToMenu();
     }
 
     Core::~Core()
@@ -91,6 +92,21 @@ namespace arcade
             if (_game) {
                 _game->update(dt);
                 GameState state = _game->getState();
+
+                if (!state.requestedGame.empty()) {
+                    if (!state.requestedGraphical.empty())
+                        switchGraphical(state.requestedGraphical);
+                    switchGame(state.requestedGame);
+                    continue;
+                }
+                if (!state.requestedGraphical.empty() && state.requestedGame.empty()) {
+                    switchGraphical(state.requestedGraphical);
+                    goToMenu();
+                    continue;
+                }
+                if (state.goToMenu)
+                    goToMenu();
+
                 _graphical->clear();
                 _graphical->render(state);
                 _graphical->display();
@@ -136,10 +152,29 @@ namespace arcade
 
     void Core::handleCoreEvents(const std::vector<Event> &events)
     {
+        static int curGraph = 0;
+        static int curGame  = 0;
+
         for (const auto &e : events) {
-            if (e.key == Key::Quit || e.key == Key::Escape) {
+            if (e.key == Key::Quit) {
                 _running = false;
-                return;
+                continue;
+            }
+            if (e.key == Key::Escape) {
+                _running = false;
+                continue;
+            }
+
+            if (e.key == Key::GoToMenu) {
+                goToMenu();
+            } else if (e.key == Key::NextGraphics && !_graphicalLibs.empty()) {
+                curGraph = (curGraph + 1) % (int)_graphicalLibs.size();
+                switchGraphical(_graphicalLibs[curGraph]);
+            } else if (e.key == Key::NextGame && !_gameLibs.empty()) {
+                curGame = (curGame + 1) % (int)_gameLibs.size();
+                switchGame(_gameLibs[curGame]);
+            } else if (e.key == Key::RestartGame && _game && !_inMenu) {
+                _game->init();
             }
         }
     }
