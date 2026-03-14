@@ -37,6 +37,19 @@ target_compile_definitions(arcade_ncurses PRIVATE
 )
 set_target_properties(arcade_ncurses PROPERTIES PREFIX "")
 
+add_library(arcade_sdl2 SHARED
+    src/graphicals/sdl2/SDL2Display.cpp
+    src/common/PluginEntry.cpp
+)
+target_include_directories(arcade_sdl2 PRIVATE include/ /opt/homebrew/include /opt/homebrew/include/SDL2)
+target_link_libraries(arcade_sdl2 -L/opt/homebrew/lib -lSDL2 -lSDL2_ttf)
+target_compile_definitions(arcade_sdl2 PRIVATE
+    ARCADE_ENTRY_KIND_GRAPHICAL
+    ARCADE_ENTRY_CLASS=arcade::SDL2Display
+    ARCADE_ENTRY_CLASS_HEADER=\"arcade/graphicals/SDL2Display.hpp\"
+)
+set_target_properties(arcade_sdl2 PROPERTIES PREFIX "")
+
 # ─── GAME LIBRARIES ─────────────────────────────────────
 add_library(arcade_menu SHARED
     src/games/menu/Menu.cpp
