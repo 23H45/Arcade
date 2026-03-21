@@ -50,6 +50,22 @@ target_compile_definitions(arcade_sdl2 PRIVATE
 )
 set_target_properties(arcade_sdl2 PROPERTIES PREFIX "")
 
+find_package(SFML COMPONENTS Graphics Window System Audio QUIET)
+if (SFML_FOUND AND TARGET SFML::Graphics AND TARGET SFML::Window AND TARGET SFML::System)
+    add_library(arcade_sfml SHARED
+        src/graphicals/sfml/SFMLDisplay.cpp
+        src/common/PluginEntry.cpp
+    )
+    target_include_directories(arcade_sfml PRIVATE include/)
+    target_link_libraries(arcade_sfml SFML::Graphics SFML::Window SFML::System SFML::Audio)
+    target_compile_definitions(arcade_sfml PRIVATE
+        ARCADE_ENTRY_KIND_GRAPHICAL
+        ARCADE_ENTRY_CLASS=arcade::SFMLDisplay
+        ARCADE_ENTRY_CLASS_HEADER=\"arcade/graphicals/SFMLDisplay.hpp\"
+    )
+    set_target_properties(arcade_sfml PROPERTIES PREFIX "")
+endif()
+
 # ─── GAME LIBRARIES ─────────────────────────────────────
 add_library(arcade_menu SHARED
     src/games/menu/Menu.cpp
