@@ -90,3 +90,15 @@ target_compile_definitions(arcade_snake PRIVATE
     ARCADE_ENTRY_CLASS_HEADER=\"arcade/games/Snake.hpp\"
 )
 set_target_properties(arcade_snake PROPERTIES PREFIX "")
+
+add_library(arcade_pacman SHARED
+    src/games/pacman/Pacman.cpp
+    src/common/PluginEntry.cpp
+)
+target_include_directories(arcade_pacman PRIVATE include/)
+target_compile_definitions(arcade_pacman PRIVATE
+    ARCADE_ENTRY_KIND_GAME
+    ARCADE_ENTRY_CLASS=arcade::Pacman
+    ARCADE_ENTRY_CLASS_HEADER=\"arcade/games/Pacman.hpp\"
+)
+set_target_properties(arcade_pacman PROPERTIES PREFIX "")
