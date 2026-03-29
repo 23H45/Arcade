@@ -72,7 +72,8 @@ namespace arcade
     bool Pacman::isWall(int x, int y, bool forGhost) const
     {
         if (y < 0 || y >= MAP_H) return true;
-        if (x < 0 || x >= MAP_W) return true;
+        // Wrapping horizontal (tunnel sur la ligne 9)
+        x = ((x % MAP_W) + MAP_W) % MAP_W;
         char c = _map[y][x];
         if (forGhost)
             return c == '#'; // fantômes: seul '#' bloque
@@ -192,7 +193,7 @@ namespace arcade
     void Pacman::movePlayer()
     {
         // Essayer de tourner dans la direction demandée
-        int tnx = _playerPos.x + _nextDir.x;
+        int tnx = ((_playerPos.x + _nextDir.x) % MAP_W + MAP_W) % MAP_W;
         int tny = _playerPos.y + _nextDir.y;
 
         if (!isWall(tnx, tny))
@@ -204,7 +205,8 @@ namespace arcade
         int nx = _playerPos.x + _playerDir.x;
         int ny = _playerPos.y + _playerDir.y;
 
-        int wnx = nx;
+        // Wrapping horizontal (tunnel)
+        int wnx = ((nx % MAP_W) + MAP_W) % MAP_W;
 
         if (isWall(wnx, ny))
             return;
@@ -275,7 +277,7 @@ namespace arcade
         if (valid.empty()) {
             if (!isWall(ghost.pos.x + reverse.x, ghost.pos.y + reverse.y, true)) {
                 ghost.dir    = reverse;
-                ghost.pos.x += ghost.dir.x;
+                ghost.pos.x  = ((ghost.pos.x + ghost.dir.x) % MAP_W + MAP_W) % MAP_W;
                 ghost.pos.y += ghost.dir.y;
             }
             return;
@@ -296,7 +298,7 @@ namespace arcade
             ghost.dir = best;
         }
         // Wrapping horizontal sur la ligne tunnel
-        ghost.pos.x = ghost.pos.x + ghost.dir.x;
+        ghost.pos.x = ((ghost.pos.x + ghost.dir.x) % MAP_W + MAP_W) % MAP_W;
         ghost.pos.y += ghost.dir.y;
     }
 
