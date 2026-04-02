@@ -103,7 +103,7 @@ namespace arcade
         // Fantômes dans la ghost house (rows 8-10, cols 12-15)
         // Sortie échelonnée : 0s, 3s, 6s, 9s
         _ghostStarts = {{12, 9}, {13, 9}, {14, 9}, {15, 9}};
-        float releaseTimes[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+        float releaseTimes[4] = {0.0f, 3.0f, 6.0f, 9.0f};
         PacPos startDirs[4]   = {{1,0}, {-1,0}, {1,0}, {-1,0}};
 
         _ghosts.clear();
@@ -321,7 +321,7 @@ namespace arcade
                 _playerDir = {0, 0};
                 _nextDir = {1, 0};
                 _playerTimer = 0.0f;
-                float releaseTimes[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+                float releaseTimes[4] = {0.0f, 3.0f, 6.0f, 9.0f};
                 PacPos startDirs[4]   = {{1,0},{-1,0},{1,0},{-1,0}};
                 for (int j = 0; j < (int)_ghosts.size(); j++) {
                     _ghosts[j].pos = _ghostStarts[j];
