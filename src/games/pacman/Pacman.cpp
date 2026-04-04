@@ -13,6 +13,7 @@
 #include "arcade/games/Pacman.hpp"
 
 
+static const float FRIGHTEN_DUR = 10.0f; // PDF : 10 secondes
 static const int   MAP_W = 28;
 static const int   MAP_H = 20;
 static const float PLAYER_SPEED = 0.15f;
@@ -166,6 +167,12 @@ namespace arcade
         for (auto &g : _ghosts) {
             if (g.inHouse && g.releaseTimer > 0.0f)
                 g.releaseTimer -= dt;
+
+            if (g.mode == GhostMode::Frightened) {
+                g.frightenTimer -= dt;
+                if (g.frightenTimer <= 0.0f)
+                    g.mode = GhostMode::Chase;
+            }
         }
 
         // Mouvement Pacman
@@ -177,7 +184,7 @@ namespace arcade
 
         // Mouvement fantômes (timers indépendants)
         for (auto &g : _ghosts) {
-            float speed = GHOST_SPEED;
+            float speed = (g.mode == GhostMode::Frightened) ? GHOST_SPEED * 1.5f : GHOST_SPEED;
             g.moveTimer += dt;
             if (g.moveTimer >= speed) {
                 g.moveTimer = 0.0f;
@@ -221,6 +228,12 @@ namespace arcade
             cell = ' ';
             _state.score += 50;
             _pelletsEaten++;
+            for (auto &g : _ghosts) {
+                if (!g.inHouse) {
+                    g.mode = GhostMode::Frightened;
+                    g.frightenTimer = FRIGHTEN_DUR;
+                }
+            }
         }
 
         if (_pelletsEaten >= _totalPellets) {
@@ -283,8 +296,10 @@ namespace arcade
             return;
         }
 
-        // Chase : minimise la distance au carré vers Pacman
-        {
+        if (ghost.mode == GhostMode::Frightened) {
+            ghost.dir = valid[std::rand() % valid.size()];
+        } else {
+            // Chase : minimise la distance au carré vers Pacman
             PacPos best  = valid[0];
             int bestDist = INT_MAX;
             for (auto &d : valid) {
@@ -310,25 +325,36 @@ namespace arcade
             if (_ghosts[i].inHouse)             continue;
             if (!(_ghosts[i].pos == _playerPos)) continue;
 
-            _lives--;
-            _state.gameTitle = "Pacman  Vies: " + std::to_string(_lives);
-            if (_lives <= 0) {
-                _state.isGameOver = true;
-                _state.hasWon = false;
+            if (_ghosts[i].mode == GhostMode::Frightened) {
+                // Manger le fantôme → retour dans la house
+                _state.score += 200;
+                _ghosts[i].pos = _ghostStarts[i];
+                _ghosts[i].mode = GhostMode::Chase;
+                _ghosts[i].dir = {1, 0};
+                _ghosts[i].inHouse = true;
+                _ghosts[i].releaseTimer = 3.0f;
             } else {
-                // Reset Pacman + fantômes
-                _playerPos = {DOOR_COL, 13};
-                _playerDir = {0, 0};
-                _nextDir = {1, 0};
-                _playerTimer = 0.0f;
-                float releaseTimes[4] = {0.0f, 3.0f, 6.0f, 9.0f};
-                PacPos startDirs[4]   = {{1,0},{-1,0},{1,0},{-1,0}};
-                for (int j = 0; j < (int)_ghosts.size(); j++) {
-                    _ghosts[j].pos = _ghostStarts[j];
-                    _ghosts[j].dir = startDirs[j];
-                    _ghosts[j].mode = GhostMode::Chase;
-                    _ghosts[j].inHouse = true;
-                    _ghosts[j].releaseTimer = releaseTimes[j];
+                _lives--;
+                _state.gameTitle = "Pacman  Vies: " + std::to_string(_lives);
+                if (_lives <= 0) {
+                    _state.isGameOver = true;
+                    _state.hasWon = false;
+                } else {
+                    // Reset Pacman + fantômes
+                    _playerPos = {DOOR_COL, 13};
+                    _playerDir = {0, 0};
+                    _nextDir = {1, 0};
+                    _playerTimer = 0.0f;
+                    float releaseTimes[4] = {0.0f, 3.0f, 6.0f, 9.0f};
+                    PacPos startDirs[4]   = {{1,0},{-1,0},{1,0},{-1,0}};
+                    for (int j = 0; j < (int)_ghosts.size(); j++) {
+                        _ghosts[j].pos = _ghostStarts[j];
+                        _ghosts[j].dir = startDirs[j];
+                        _ghosts[j].mode = GhostMode::Chase;
+                        _ghosts[j].frightenTimer = 0.0f;
+                        _ghosts[j].inHouse = true;
+                        _ghosts[j].releaseTimer = releaseTimes[j];
+                    }
                 }
             }
         }
@@ -366,8 +392,8 @@ namespace arcade
             d.type = DrawableType::Rectangle;
             d.x = g.pos.x;
             d.y = g.pos.y;
-            d.asciiChar = 'G';
-            d.color = Color::red();
+            d.asciiChar = (g.mode == GhostMode::Frightened) ? 'F' : 'G';
+            d.color = (g.mode == GhostMode::Frightened) ? Color::cyan() : Color::red();
             _state.drawables.push_back(d);
         }
 
