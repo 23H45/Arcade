@@ -9,6 +9,7 @@
 #include <chrono>
 #include "arcade/core/Core.hpp"
 #include "arcade/ArcadeException.hpp"
+#include "arcade/Scoreboard.hpp"
 
 namespace arcade
 {
@@ -16,7 +17,8 @@ namespace arcade
 
     Core::Core(const std::string &initialLib)
         : _graphical(nullptr), _game(nullptr),
-          _running(false), _inMenu(true)
+          _running(false), _inMenu(true),
+          _scoreSaved(false)
     {
         loadLibs();
 
@@ -94,6 +96,7 @@ namespace arcade
                 GameState state = _game->getState();
 
                 if (!state.requestedGame.empty()) {
+                    _playerName = state.playerName;
                     if (!state.requestedGraphical.empty())
                         switchGraphical(state.requestedGraphical);
                     switchGame(state.requestedGame);
@@ -106,6 +109,16 @@ namespace arcade
                 }
                 if (state.goToMenu)
                     goToMenu();
+
+                if (!_inMenu && state.isGameOver && !_scoreSaved
+                        && !_playerName.empty() && state.score > 0) {
+                    std::string gameName = state.gameTitle;
+                    auto sp = gameName.find(' ');
+                    if (sp != std::string::npos)
+                        gameName = gameName.substr(0, sp);
+                    Scoreboard::save(_playerName, gameName, state.score);
+                    _scoreSaved = true;
+                }
 
                 _graphical->clear();
                 _graphical->render(state);
@@ -142,6 +155,7 @@ namespace arcade
 
     void Core::switchGame(const std::string &path)
     {
+        _scoreSaved = false;
         if (_game) { delete _game; _game = nullptr; }
         _gameLoader.reset();
         _gameLoader = std::make_unique<DLLoader>(path);

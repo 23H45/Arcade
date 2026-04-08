@@ -18,6 +18,7 @@ add_executable(arcade
     src/core/main.cpp
     src/core/Core.cpp
     src/core/DLLoader.cpp
+    src/core/Scoreboard.cpp
 )
 target_include_directories(arcade PRIVATE include/)
 target_link_libraries(arcade dl)

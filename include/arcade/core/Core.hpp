@@ -41,6 +41,8 @@ namespace arcade
         bool _running;
         bool _inMenu;
         std::string _currentGraphicalPath;
+        std::string _playerName;
+        bool _scoreSaved;
     };
 }
 

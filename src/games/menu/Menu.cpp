@@ -6,6 +6,9 @@
 */
 
 #include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <algorithm>
 #include <dlfcn.h>
 #include "arcade/games/Menu.hpp"
 
@@ -127,6 +130,33 @@ namespace arcade
         return "menu";
     }
 
+    static std::vector<GameState::ScoreEntry> loadTopScores(const std::string &game, int n)
+    {
+        std::vector<GameState::ScoreEntry> result;
+        std::ifstream f("./scores.dat");
+        if (!f.is_open()) return result;
+
+        struct Raw { std::string name; int score; };
+        std::vector<Raw> all;
+
+        std::string line;
+        while (std::getline(f, line)) {
+            if (line.empty()) continue;
+            std::istringstream ss(line);
+            std::string g, nm, sc;
+            if (!std::getline(ss, g, ':')) continue;
+            if (!std::getline(ss, nm, ':')) continue;
+            if (!std::getline(ss, sc))     continue;
+            if (g != game) continue;
+            try { all.push_back({nm, std::stoi(sc)}); } catch (...) {}
+        }
+        std::sort(all.begin(), all.end(),
+            [](const Raw &a, const Raw &b){ return a.score > b.score; });
+        for (int i = 0; i < n && i < (int)all.size(); ++i)
+            result.push_back({all[i].name, all[i].score});
+        return result;
+    }
+
     void Menu::buildDrawables()
     {
         _state.drawables.clear();
@@ -145,5 +175,8 @@ namespace arcade
         _state.menuSelectedGraphical = _selectedGraphical;
         _state.menuSelectedSwitch = _selectedSwitch;
         _state.menuFocusedPanel = _focusedPanel;
+
+        _state.menuSnakeScores  = loadTopScores("Snake",  5);
+        _state.menuPacmanScores = loadTopScores("Pacman", 5);
     }
 }
