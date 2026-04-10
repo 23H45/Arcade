@@ -36,6 +36,7 @@ namespace arcade
         _selectedGraphical = 0;
         _selectedSwitch = 0;
         _focusedPanel = 0;
+        _playerName.clear();
         _state = GameState{};
 
         _gameLibs.clear();
@@ -108,10 +109,29 @@ namespace arcade
                 if (n > 0)
                     _state.requestedGraphical = _graphicalLibs[_selectedSwitch];
             } else {
-                if (!_gameLibs.empty())
-                    _state.requestedGame = _gameLibs[_selectedGame];
-                if (n > 0)
-                    _state.requestedGraphical = _graphicalLibs[_selectedGraphical];
+                if (_playerName.empty()) {
+                    _state.menuWarning = "  Entrez votre pseudo avant de lancer !";
+                } else {
+                    _state.menuWarning.clear();
+                    if (!_gameLibs.empty())
+                        _state.requestedGame = _gameLibs[_selectedGame];
+                    if (n > 0)
+                        _state.requestedGraphical = _graphicalLibs[_selectedGraphical];
+                    _state.playerName = _playerName;
+                }
+            }
+        } else if (event.key == Key::Backspace) {
+            if (!_playerName.empty())
+                _playerName.pop_back();
+            _state.menuWarning.clear();
+        } else {
+            int k = static_cast<int>(event.key);
+            int a = static_cast<int>(Key::A);
+            int z = static_cast<int>(Key::Z);
+            if (k >= a && k <= z) {
+                if ((int)_playerName.size() < 12)
+                    _playerName += static_cast<char>('a' + (k - a));
+                _state.menuWarning.clear();
             }
         }
         buildDrawables();
@@ -175,6 +195,7 @@ namespace arcade
         _state.menuSelectedGraphical = _selectedGraphical;
         _state.menuSelectedSwitch = _selectedSwitch;
         _state.menuFocusedPanel = _focusedPanel;
+        _state.menuPlayerName = _playerName;
 
         _state.menuSnakeScores  = loadTopScores("Snake",  5);
         _state.menuPacmanScores = loadTopScores("Pacman", 5);
