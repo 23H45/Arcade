@@ -7,6 +7,7 @@
 
 #include <filesystem>
 #include <chrono>
+#include <algorithm>
 #include "arcade/core/Core.hpp"
 #include "arcade/ArcadeException.hpp"
 #include "arcade/Scoreboard.hpp"
@@ -18,6 +19,7 @@ namespace arcade
     Core::Core(const std::string &initialLib)
         : _graphical(nullptr), _game(nullptr),
           _running(false), _inMenu(true),
+          _isPaused(false), _pauseOption(0),
           _scoreSaved(false)
     {
         loadLibs();
@@ -86,13 +88,16 @@ namespace arcade
             prev = now;
 
             auto events = _graphical->pollEvents();
+            const bool pausedAtFrameStart = _isPaused;
             handleCoreEvents(events);
-            if (_game)
+            if (_game && !_isPaused && !pausedAtFrameStart)
                 for (const auto &e : events)
-                    _game->handleEvent(e);
+                    if (!isCoreOnlyEvent(e))
+                        _game->handleEvent(e);
 
             if (_game) {
-                _game->update(dt);
+                if (!_isPaused)
+                    _game->update(dt);
                 GameState state = _game->getState();
 
                 if (!state.requestedGame.empty()) {
@@ -109,6 +114,12 @@ namespace arcade
                 }
                 if (state.goToMenu)
                     goToMenu();
+
+                if (_isPaused && !_inMenu) {
+                    state.isPauseMenu = true;
+                    state.pauseOption = _pauseOption;
+                    state.pauseCurrentGraphical = libDisplayName(_currentGraphicalPath);
+                }
 
                 if (!_inMenu && state.isGameOver && !_scoreSaved
                         && !_playerName.empty() && state.score > 0) {
@@ -137,6 +148,7 @@ namespace arcade
         _game = _gameLoader->getGameInstance();
         _game->init();
         _inMenu = true;
+        _isPaused = false;
     }
 
     void Core::switchGraphical(const std::string &path)
@@ -162,6 +174,7 @@ namespace arcade
         _game = _gameLoader->getGameInstance();
         _game->init();
         _inMenu = false;
+        _isPaused = false;
     }
 
     void Core::handleCoreEvents(const std::vector<Event> &events)
@@ -174,8 +187,28 @@ namespace arcade
                 _running = false;
                 continue;
             }
+
+            if (_isPaused && !_inMenu) {
+                if (e.key == Key::GoToMenu) {
+                    _isPaused = false;
+                    goToMenu();
+                    continue;
+                }
+                if (e.key == Key::Escape) {
+                    _isPaused = false;
+                    continue;
+                }
+                handlePauseMenuEvent(e);
+                continue;
+            }
+
             if (e.key == Key::Escape) {
-                _running = false;
+                if (_inMenu) {
+                    _running = false;
+                } else {
+                    _isPaused = true;
+                    _pauseOption = 0;
+                }
                 continue;
             }
 
@@ -190,6 +223,45 @@ namespace arcade
             } else if (e.key == Key::RestartGame && _game && !_inMenu) {
                 _game->init();
             }
+        }
+    }
+
+    bool Core::isCoreOnlyEvent(const Event &event) const
+    {
+        return event.key == Key::NextGraphics ||
+               event.key == Key::NextGame     ||
+               event.key == Key::RestartGame  ||
+               event.key == Key::GoToMenu     ||
+               event.key == Key::Quit         ||
+               event.key == Key::Escape;
+    }
+
+    std::string Core::libDisplayName(const std::string &path) const
+    {
+        std::filesystem::path p(path);
+        return p.filename().string();
+    }
+
+    void Core::handlePauseMenuEvent(const Event &e)
+    {
+        if (e.key == Key::Up) {
+            _pauseOption = (_pauseOption + 3) % 4;
+            return;
+        }
+        if (e.key == Key::Down) {
+            _pauseOption = (_pauseOption + 1) % 4;
+            return;
+        }
+        if (e.key != Key::Enter)
+            return;
+
+        if (_pauseOption == 0) {
+            _isPaused = false;
+        } else if (_pauseOption == 2) {
+            _isPaused = false;
+            goToMenu();
+        } else if (_pauseOption == 3) {
+            _running = false;
         }
     }
 }

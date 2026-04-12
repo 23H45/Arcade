@@ -30,6 +30,9 @@ namespace arcade
         void switchGame(const std::string &path);
         void goToMenu();
         void handleCoreEvents(const std::vector<Event> &events);
+        bool isCoreOnlyEvent(const Event &event) const;
+        std::string libDisplayName(const std::string &path) const;
+        void handlePauseMenuEvent(const Event &e);
 
         IGraphical *_graphical;
         IGame *_game;
@@ -40,6 +43,8 @@ namespace arcade
         std::vector<std::string>  _gameLibs;
         bool _running;
         bool _inMenu;
+        bool _isPaused;
+        int  _pauseOption;
         std::string _currentGraphicalPath;
         std::string _playerName;
         bool _scoreSaved;
