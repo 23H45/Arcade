@@ -20,6 +20,7 @@ namespace arcade
         : _graphical(nullptr), _game(nullptr),
           _running(false), _inMenu(true),
           _isPaused(false), _pauseOption(0),
+          _pauseSelectingGraphical(false), _pauseSelectedGraphical(0),
           _scoreSaved(false)
     {
         loadLibs();
@@ -119,6 +120,11 @@ namespace arcade
                     state.isPauseMenu = true;
                     state.pauseOption = _pauseOption;
                     state.pauseCurrentGraphical = libDisplayName(_currentGraphicalPath);
+                    state.pauseGraphicalNames.clear();
+                    for (const auto &lib : _graphicalLibs)
+                        state.pauseGraphicalNames.push_back(libDisplayName(lib));
+                    state.pauseSelectingGraphical = _pauseSelectingGraphical;
+                    state.pauseSelectedGraphical = _pauseSelectedGraphical;
                 }
 
                 if (!_inMenu && state.isGameOver && !_scoreSaved
@@ -149,6 +155,7 @@ namespace arcade
         _game->init();
         _inMenu = true;
         _isPaused = false;
+        _pauseSelectingGraphical = false;
     }
 
     void Core::switchGraphical(const std::string &path)
@@ -175,6 +182,7 @@ namespace arcade
         _game->init();
         _inMenu = false;
         _isPaused = false;
+        _pauseSelectingGraphical = false;
     }
 
     void Core::handleCoreEvents(const std::vector<Event> &events)
@@ -191,11 +199,21 @@ namespace arcade
             if (_isPaused && !_inMenu) {
                 if (e.key == Key::GoToMenu) {
                     _isPaused = false;
+                    _pauseSelectingGraphical = false;
                     goToMenu();
                     continue;
                 }
+                if (e.key == Key::NextGraphics) {
+                    _pauseSelectingGraphical = true;
+                    _pauseSelectedGraphical = currentGraphicalIndex();
+                    continue;
+                }
                 if (e.key == Key::Escape) {
-                    _isPaused = false;
+                    if (_pauseSelectingGraphical) {
+                        _pauseSelectingGraphical = false;
+                    } else {
+                        _isPaused = false;
+                    }
                     continue;
                 }
                 handlePauseMenuEvent(e);
@@ -208,6 +226,8 @@ namespace arcade
                 } else {
                     _isPaused = true;
                     _pauseOption = 0;
+                    _pauseSelectingGraphical = false;
+                    _pauseSelectedGraphical = currentGraphicalIndex();
                 }
                 continue;
             }
@@ -242,8 +262,40 @@ namespace arcade
         return p.filename().string();
     }
 
+    int Core::currentGraphicalIndex() const
+    {
+        if (_graphicalLibs.empty())
+            return 0;
+
+        auto it = std::find(_graphicalLibs.begin(), _graphicalLibs.end(), _currentGraphicalPath);
+        if (it == _graphicalLibs.end())
+            return 0;
+        return (int)(it - _graphicalLibs.begin());
+    }
+
     void Core::handlePauseMenuEvent(const Event &e)
     {
+        if (_pauseSelectingGraphical) {
+            if (_graphicalLibs.empty())
+                return;
+            const int n = (int)_graphicalLibs.size();
+            if (e.key == Key::Up || e.key == Key::Left) {
+                _pauseSelectedGraphical = (_pauseSelectedGraphical - 1 + n) % n;
+                return;
+            }
+            if (e.key == Key::Down || e.key == Key::Right) {
+                _pauseSelectedGraphical = (_pauseSelectedGraphical + 1) % n;
+                return;
+            }
+            if (e.key == Key::Enter) {
+                const int idx = std::max(0, std::min(_pauseSelectedGraphical, n - 1));
+                switchGraphical(_graphicalLibs[idx]);
+                _pauseSelectedGraphical = idx;
+                _pauseSelectingGraphical = false;
+            }
+            return;
+        }
+
         if (e.key == Key::Up) {
             _pauseOption = (_pauseOption + 3) % 4;
             return;
@@ -257,6 +309,9 @@ namespace arcade
 
         if (_pauseOption == 0) {
             _isPaused = false;
+        } else if (_pauseOption == 1) {
+            _pauseSelectingGraphical = true;
+            _pauseSelectedGraphical = currentGraphicalIndex();
         } else if (_pauseOption == 2) {
             _isPaused = false;
             goToMenu();

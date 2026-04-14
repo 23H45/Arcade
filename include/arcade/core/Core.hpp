@@ -33,6 +33,7 @@ namespace arcade
         bool isCoreOnlyEvent(const Event &event) const;
         std::string libDisplayName(const std::string &path) const;
         void handlePauseMenuEvent(const Event &e);
+        int currentGraphicalIndex() const;
 
         IGraphical *_graphical;
         IGame *_game;
@@ -45,6 +46,8 @@ namespace arcade
         bool _inMenu;
         bool _isPaused;
         int  _pauseOption;
+        bool _pauseSelectingGraphical;
+        int  _pauseSelectedGraphical;
         std::string _currentGraphicalPath;
         std::string _playerName;
         bool _scoreSaved;
