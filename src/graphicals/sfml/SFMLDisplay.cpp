@@ -993,11 +993,36 @@ namespace arcade
             }
         }
 
-        // TODO: detect facing direction from movement deltas
-        std::string dir = "right";
+        std::string dir = _lastPacDir;
         if (hasPac) {
+            if (_hasLastPacPos) {
+                int dx = pacPos.x - _lastPacPos.x;
+                int dy = pacPos.y - _lastPacPos.y;
+                // Handle tunnel wrap-around: a large delta means crossing map border.
+                if (std::abs(dx) > 1) {
+                    if (dx > 0)
+                        dir = "left";
+                    else
+                        dir = "right";
+                } else if (std::abs(dy) > 1) {
+                    if (dy > 0)
+                        dir = "up";
+                    else
+                        dir = "down";
+                } else if (dx > 0) {
+                    dir = "right";
+                } else if (dx < 0) {
+                    dir = "left";
+                } else if (dy > 0) {
+                    dir = "down";
+                } else if (dy < 0) {
+                    dir = "up";
+                }
+            }
             _lastPacPos = pacPos;
             _hasLastPacPos = true;
+        } else {
+            _hasLastPacPos = false;
         }
         _lastPacDir = dir;
 
