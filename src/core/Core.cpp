@@ -8,13 +8,39 @@
 #include <filesystem>
 #include <chrono>
 #include <algorithm>
+#include <cstdlib>
 #include "arcade/core/Core.hpp"
 #include "arcade/ArcadeException.hpp"
 #include "arcade/Scoreboard.hpp"
 
 namespace arcade
 {
-    namespace { constexpr const char *LIB_DIR = "./lib"; }
+    namespace
+    {
+        constexpr const char *LIB_DIR = "./lib";
+
+        void focusTerminalForNcurses()
+        {
+#if defined(__APPLE__)
+            const char *termProgram = std::getenv("TERM_PROGRAM");
+            if (!termProgram)
+                return;
+
+            std::string cmd;
+            std::string p(termProgram);
+            if (p == "Apple_Terminal") {
+                cmd = "osascript -e 'tell application \"Terminal\" to activate' >/dev/null 2>&1";
+            } else if (p == "iTerm.app") {
+                cmd = "osascript -e 'tell application \"iTerm\" to activate' >/dev/null 2>&1";
+            } else if (p == "vscode") {
+                cmd = "osascript -e 'tell application \"Visual Studio Code\" to activate' >/dev/null 2>&1";
+            }
+
+            if (!cmd.empty())
+                std::system(cmd.c_str());
+#endif
+        }
+    }
 
     Core::Core(const std::string &initialLib)
         : _graphical(nullptr), _game(nullptr),
@@ -170,6 +196,9 @@ namespace arcade
         _graphical = _graphicalLoader->getGraphicalInstance();
         _graphical->init();
         _currentGraphicalPath = path;
+
+        if (path.find("arcade_ncurses") != std::string::npos)
+            focusTerminalForNcurses();
     }
 
     void Core::switchGame(const std::string &path)
