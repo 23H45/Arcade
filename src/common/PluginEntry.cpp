@@ -2,10 +2,16 @@
 ** EPITECH PROJECT, 2026
 ** Arcade
 ** File description:
-** Generic plugin entry point implementation
+** Generic plugin entry point — single source for create()/getType()
+**
+** Configured at build time via target_compile_definitions:
+**   ARCADE_ENTRY_KIND_GAME  | ARCADE_ENTRY_KIND_GRAPHICAL
+**   ARCADE_ENTRY_CLASS         (e.g. arcade::Snake)
+**   ARCADE_ENTRY_CLASS_HEADER  (e.g. "arcade/games/Snake.hpp")
 */
 
-#include "arcade/EntryPoint.hpp"
+#include "arcade/IGame.hpp"
+#include "arcade/IGraphical.hpp"
 
 #ifndef ARCADE_ENTRY_CLASS_HEADER
 #error "ARCADE_ENTRY_CLASS_HEADER must be defined for plugin entry point"
@@ -25,54 +31,27 @@
 
 #include ARCADE_ENTRY_CLASS_HEADER
 
-namespace arcade
-{
-    namespace entry
-    {
-        template<typename T>
-        IGame *makeGame()
-        {
-            return new T();
-        }
-
-        template<typename T>
-        IGraphical *makeGraphical()
-        {
-            return new T();
-        }
-
-        const char *gameType()
-        {
-            return "game";
-        }
-
-        const char *graphicalType()
-        {
-            return "graphical";
-        }
-    }
-}
-
 extern "C"
 {
 #if defined(ARCADE_ENTRY_KIND_GAME)
     arcade::IGame *create()
     {
-        return arcade::entry::makeGame<ARCADE_ENTRY_CLASS>();
+        return new ARCADE_ENTRY_CLASS();
+    }
+
+    const char *getType()
+    {
+        return "game";
     }
 #else
     arcade::IGraphical *create()
     {
-        return arcade::entry::makeGraphical<ARCADE_ENTRY_CLASS>();
+        return new ARCADE_ENTRY_CLASS();
     }
-#endif
 
     const char *getType()
     {
-#if defined(ARCADE_ENTRY_KIND_GAME)
-        return arcade::entry::gameType();
-#else
-        return arcade::entry::graphicalType();
-#endif
+        return "graphical";
     }
+#endif
 }
