@@ -23,83 +23,47 @@ add_executable(arcade
 target_include_directories(arcade PRIVATE include/)
 target_link_libraries(arcade dl)
 
+# ─── PLUGIN HELPER ──────────────────────────────────────
+# kind = GAME | GRAPHICAL
+function(arcade_plugin target kind class header)
+    target_sources(${target} PRIVATE src/common/PluginEntry.cpp)
+    target_include_directories(${target} PRIVATE include/)
+    target_compile_definitions(${target} PRIVATE
+        ARCADE_ENTRY_KIND_${kind}
+        ARCADE_ENTRY_CLASS=${class}
+        ARCADE_ENTRY_CLASS_HEADER="${header}"
+    )
+    set_target_properties(${target} PROPERTIES PREFIX "")
+endfunction()
+
 # ─── GRAPHICAL LIBRARIES ────────────────────────────────
 find_package(Curses REQUIRED)
-add_library(arcade_ncurses SHARED
-    src/graphicals/ncurses/NcursesDisplay.cpp
-    src/common/PluginEntry.cpp
-)
-target_include_directories(arcade_ncurses PRIVATE include/ ${CURSES_INCLUDE_DIR})
+add_library(arcade_ncurses SHARED src/graphicals/ncurses/NcursesDisplay.cpp)
+target_include_directories(arcade_ncurses PRIVATE ${CURSES_INCLUDE_DIR})
 target_link_libraries(arcade_ncurses ${CURSES_LIBRARIES})
-target_compile_definitions(arcade_ncurses PRIVATE
-    ARCADE_ENTRY_KIND_GRAPHICAL
-    ARCADE_ENTRY_CLASS=arcade::NcursesDisplay
-    ARCADE_ENTRY_CLASS_HEADER=\"arcade/graphicals/NcursesDisplay.hpp\"
-)
-set_target_properties(arcade_ncurses PROPERTIES PREFIX "")
+arcade_plugin(arcade_ncurses GRAPHICAL arcade::NcursesDisplay
+    "arcade/graphicals/NcursesDisplay.hpp")
 
-add_library(arcade_sdl2 SHARED
-    src/graphicals/sdl2/SDL2Display.cpp
-    src/common/PluginEntry.cpp
-)
-target_include_directories(arcade_sdl2 PRIVATE include/ /opt/homebrew/include /opt/homebrew/include/SDL2)
+add_library(arcade_sdl2 SHARED src/graphicals/sdl2/SDL2Display.cpp)
+target_include_directories(arcade_sdl2 PRIVATE /opt/homebrew/include /opt/homebrew/include/SDL2)
 target_link_libraries(arcade_sdl2 -L/opt/homebrew/lib -lSDL2 -lSDL2_ttf)
-target_compile_definitions(arcade_sdl2 PRIVATE
-    ARCADE_ENTRY_KIND_GRAPHICAL
-    ARCADE_ENTRY_CLASS=arcade::SDL2Display
-    ARCADE_ENTRY_CLASS_HEADER=\"arcade/graphicals/SDL2Display.hpp\"
-)
-set_target_properties(arcade_sdl2 PROPERTIES PREFIX "")
+arcade_plugin(arcade_sdl2 GRAPHICAL arcade::SDL2Display
+    "arcade/graphicals/SDL2Display.hpp")
 
 find_package(SFML COMPONENTS Graphics Window System Audio QUIET)
 if (SFML_FOUND AND TARGET SFML::Graphics AND TARGET SFML::Window AND TARGET SFML::System)
-    add_library(arcade_sfml SHARED
-        src/graphicals/sfml/SFMLDisplay.cpp
-        src/common/PluginEntry.cpp
-    )
-    target_include_directories(arcade_sfml PRIVATE include/)
+    add_library(arcade_sfml SHARED src/graphicals/sfml/SFMLDisplay.cpp)
     target_link_libraries(arcade_sfml SFML::Graphics SFML::Window SFML::System SFML::Audio)
-    target_compile_definitions(arcade_sfml PRIVATE
-        ARCADE_ENTRY_KIND_GRAPHICAL
-        ARCADE_ENTRY_CLASS=arcade::SFMLDisplay
-        ARCADE_ENTRY_CLASS_HEADER=\"arcade/graphicals/SFMLDisplay.hpp\"
-    )
-    set_target_properties(arcade_sfml PROPERTIES PREFIX "")
+    arcade_plugin(arcade_sfml GRAPHICAL arcade::SFMLDisplay
+        "arcade/graphicals/SFMLDisplay.hpp")
 endif()
 
 # ─── GAME LIBRARIES ─────────────────────────────────────
-add_library(arcade_menu SHARED
-    src/games/menu/Menu.cpp
-    src/common/PluginEntry.cpp
-)
-target_include_directories(arcade_menu PRIVATE include/)
-target_compile_definitions(arcade_menu PRIVATE
-    ARCADE_ENTRY_KIND_GAME
-    ARCADE_ENTRY_CLASS=arcade::Menu
-    ARCADE_ENTRY_CLASS_HEADER=\"arcade/games/Menu.hpp\"
-)
-set_target_properties(arcade_menu PROPERTIES PREFIX "")
+add_library(arcade_menu SHARED src/games/menu/Menu.cpp)
+arcade_plugin(arcade_menu GAME arcade::Menu "arcade/games/Menu.hpp")
 
-add_library(arcade_snake SHARED
-    src/games/snake/Snake.cpp
-    src/common/PluginEntry.cpp
-)
-target_include_directories(arcade_snake PRIVATE include/)
-target_compile_definitions(arcade_snake PRIVATE
-    ARCADE_ENTRY_KIND_GAME
-    ARCADE_ENTRY_CLASS=arcade::Snake
-    ARCADE_ENTRY_CLASS_HEADER=\"arcade/games/Snake.hpp\"
-)
-set_target_properties(arcade_snake PROPERTIES PREFIX "")
+add_library(arcade_snake SHARED src/games/snake/Snake.cpp)
+arcade_plugin(arcade_snake GAME arcade::Snake "arcade/games/Snake.hpp")
 
-add_library(arcade_pacman SHARED
-    src/games/pacman/Pacman.cpp
-    src/common/PluginEntry.cpp
-)
-target_include_directories(arcade_pacman PRIVATE include/)
-target_compile_definitions(arcade_pacman PRIVATE
-    ARCADE_ENTRY_KIND_GAME
-    ARCADE_ENTRY_CLASS=arcade::Pacman
-    ARCADE_ENTRY_CLASS_HEADER=\"arcade/games/Pacman.hpp\"
-)
-set_target_properties(arcade_pacman PROPERTIES PREFIX "")
+add_library(arcade_pacman SHARED src/games/pacman/Pacman.cpp)
+arcade_plugin(arcade_pacman GAME arcade::Pacman "arcade/games/Pacman.hpp")
