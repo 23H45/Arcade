@@ -63,6 +63,11 @@ if (SFML_FOUND AND TARGET SFML::Graphics AND TARGET SFML::Window AND TARGET SFML
     endif()
     arcade_plugin(arcade_sfml GRAPHICAL arcade::SFMLDisplay
         "arcade/graphicals/SFMLDisplay.hpp")
+else()
+    # SFML unavailable: build a stub so the moulinette still has arcade_sfml.so
+    add_library(arcade_sfml SHARED src/graphicals/sfml/SFMLStubDisplay.cpp)
+    arcade_plugin(arcade_sfml GRAPHICAL arcade::SFMLStubDisplay
+        "arcade/graphicals/SFMLStubDisplay.hpp")
 endif()
 
 # ─── GAME LIBRARIES ─────────────────────────────────────
